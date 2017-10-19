@@ -48,16 +48,30 @@ The same problem can arise with Fedora's storage folders. Remember you can confi
 
 ***Testing with engine cart***
 
-Create directories first and add this into your spec/lib/generators/test_app_generator.rb
+(If using .rbenv-vars)
+Add .rbenv-vars into spec/test_app_templates, containing
 ```
-def configure_log_path
+RAILS_TMP:~/tmp
+```
+
+Add this into your spec/lib/generators/test_app_generator.rb
+```
+def configure_tmp_directory
     # Don't do this on travis
     if `hostname`.include? 'localhost'
 
-      run 'mkdir ~/log'
+      copy_file '.rbenv-vars', '.rbenv-vars'
+      run 'rbenv vars'
 
-      injection = "\n  # Relocate log to ~/log"
-      injection += "\n  config.log_path = '~/tmp'"
+      run 'mkdir ~/tmp'
+
+      injection = "\n  # Relocate RAILS_TMP to ~/tmp"
+      injection += "\n  config.assets.configure do |env|"
+      injection += "\n    env.cache = Sprockets::Cache::FileStore.new("
+      injection += "\n      ENV['RAILS_TMP'] + '/cache/assets',"
+      injection += "\n      env.logger"
+      injection += "\n    )"
+      injection += "\n  end"
 
       inject_into_file 'config/environments/test.rb', after: '# Settings specified here will take precedence over those in config/application.rb.' do
         injection
