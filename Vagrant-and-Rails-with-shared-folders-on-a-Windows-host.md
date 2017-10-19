@@ -44,7 +44,12 @@ via: https://stackoverflow.com/questions/35077463/change-temporary-directory-in-
 
 **Fcrepo wrapper and Solr wrapper**
 
-The same problem can arise with Fedora's storage folders. Remember you can configure the location to be outside of ./tmp with .fcrepo_wrapper (and .solr_wrapper for solr).
+The same problem can arise with Fedora's storage. Remember you can configure the location to be outside of ./tmp with .fcrepo_wrapper and .solr_wrapper. I have a local config the home directory and run:
+
+```
+fcrepo_wrapper --config ~/.fcrepo_wrapper
+solr_wrapper --config ~/.solr_wrapper
+```
 
 ***Testing with engine cart***
 
