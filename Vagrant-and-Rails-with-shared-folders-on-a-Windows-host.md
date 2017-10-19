@@ -1,4 +1,4 @@
-The default (VirtualBox) shared folders in vagrant are slow. Trying to use shared folders for rails development in vagrant is painful. Things waiting minutes for a small test suite to run.
+The default (VirtualBox) shared folders in vagrant are slow. So trying to use shared folders for rails development in vagrant can be painful, think waiting minutes for a small test suite to run.
 
 NFS is much faster.
 
@@ -21,7 +21,7 @@ config.vm.network "private_network", type: "dhcp"
 Errno::EEXIST at / File exists @ dir_s_mkdir - tmp/cache/assets/sprockets/v3.0/Pd
 ```
 
-**Solution - set the RAILS_TMP directory to elsewhere on the machine**
+**Solution - set the RAILS_TMP directory to be outside of the shared folder**
 
 First set ENV['RAILS_TMP'] (eg. in .env or .rbenv-vars or directory - however you normally set environment variables):
 ```
@@ -41,3 +41,31 @@ config.assets.cache_limit = 50.megabytes
   end
 ```
 via: https://stackoverflow.com/questions/35077463/change-temporary-directory-in-rails-4
+
+**Fcrepo wrapper and Solr wrapper**
+
+The same problem can arise with Fedora's storage folders. Remember you can configure the location to be outside of ./tmp with .fcrepo_wrapper (and .solr_wrapper for solr).
+
+***Testing with engine cart***
+
+Create directories first and add this into your spec/lib/generators/test_app_generator.rb
+```
+def configure_log_path
+    # Don't do this on travis
+    if `hostname`.include? 'localhost'
+
+      run 'mkdir ~/log'
+
+      injection = "\n  # Relocate log to ~/log"
+      injection += "\n  config.log_path = '~/tmp'"
+
+      inject_into_file 'config/environments/test.rb', after: '# Settings specified here will take precedence over those in config/application.rb.' do
+        injection
+      end
+      inject_into_file 'config/environments/development.rb', after: '# Settings specified here will take precedence over those in config/application.rb.' do
+        injection
+      end
+    end
+  end
+```
+
