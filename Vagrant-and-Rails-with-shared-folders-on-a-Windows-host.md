@@ -30,13 +30,9 @@ RAILS_TMP=/path/outside/shared/folder
 
 Then configure this in config/application.rb or config/environments/development.rb:
 ```
-config.assets.cache_limit = 50.megabytes
-
   config.assets.configure do |env|
     env.cache = Sprockets::Cache::FileStore.new(
-        File.join(ENV['RAILS_TMP'], 'cache/assets'),
-        config.assets.cache_limit,
-        env.logger
+        File.join(ENV['RAILS_TMP'], 'cache/assets')
     )
   end
 ```
@@ -53,30 +49,47 @@ solr_wrapper --config ~/.solr_wrapper
 
 ***Testing with engine cart***
 
-(If using .rbenv-vars)
-Add .rbenv-vars into spec/test_app_templates, containing
-```
-RAILS_TMP:~/tmp
-```
+I added some methods into `spec/lib/generators/test_app_generator.rb` to setup the RAILS_TMP variable and folder. They checks `hostname` and only run on localhost.
 
-Add this into your spec/lib/generators/test_app_generator.rb
 ```
 def configure_tmp_directory
     # Don't do this on travis
     if `hostname`.include? 'localhost'
 
-      copy_file '.rbenv-vars', '.rbenv-vars'
-      run 'rbenv vars'
-
-      run 'mkdir ~/tmp'
-
-      injection = "\n  # Relocate RAILS_TMP to ~/tmp"
+      injection = "\n  # Relocate RAILS_TMP"
       injection += "\n  config.assets.configure do |env|"
       injection += "\n    env.cache = Sprockets::Cache::FileStore.new("
-      injection += "\n      ENV['RAILS_TMP'] + '/cache/assets',"
-      injection += "\n      env.logger"
+      injection += "\n      ENV['RAILS_TMP'] + '/cache/assets'"
       injection += "\n    )"
       injection += "\n  end"
+
+      inject_into_file 'config/environments/test.rb', after: '# Settings specified here will take precedence over those in config/application.rb.' do
+        injection
+      end
+      inject_into_file 'config/environments/development.rb', after: '# Settings specified here will take precedence over those in config/application.rb.' do
+        injection
+      end
+    end
+  end
+
+  def configure_rails_tmp_env
+    # Don't do this on travis
+    if `hostname`.include? 'localhost'
+      run 'mkdir ~/tmp'
+      run 'touch .rbenv-vars'
+      run 'echo "RAILS_TMP=~/tmp" >> .rbenv-vars'
+      run 'rbenv vars'
+    end
+  end
+
+  def configure_log_path
+    # Don't do this on travis
+    if `hostname`.include? 'localhost'
+
+      run 'mkdir ~/log'
+
+      injection = "\n  # Relocate log to ~/log"
+      injection += "\n  config.log_path = '~/tmp'"
 
       inject_into_file 'config/environments/test.rb', after: '# Settings specified here will take precedence over those in config/application.rb.' do
         injection
