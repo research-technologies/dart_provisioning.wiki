@@ -34,7 +34,7 @@ Then configure this in config/application.rb or config/environments/development.
     env.cache = Sprockets::Cache::FileStore.new(
         File.join(ENV['RAILS_TMP'], 'cache/assets')
     )
-  end
+  end if ENV['RAILS_TMP']
 ```
 via: https://stackoverflow.com/questions/35077463/change-temporary-directory-in-rails-4
 
@@ -47,6 +47,10 @@ fcrepo_wrapper --config ~/.fcrepo_wrapper
 solr_wrapper --config ~/.solr_wrapper
 ```
 
+** Databases **
+
+Edit `config/database.yml` to relocate the development and test databases.
+
 ***Testing with engine cart***
 
 I added some methods into `spec/lib/generators/test_app_generator.rb` to setup the RAILS_TMP variable and folder. They checks `hostname` and only run on localhost.
@@ -56,17 +60,14 @@ def configure_tmp_directory
     # Don't do this on travis
     if `hostname`.include? 'localhost'
 
-      injection = "\n  # Relocate RAILS_TMP"
-      injection += "\n  config.assets.configure do |env|"
-      injection += "\n    env.cache = Sprockets::Cache::FileStore.new("
-      injection += "\n      ENV['RAILS_TMP'] + '/cache/assets'"
-      injection += "\n    )"
-      injection += "\n  end"
+      injection = "\n    # Relocate RAILS_TMP"
+      injection += "\n    config.assets.configure do |env|"
+      injection += "\n      env.cache = Sprockets::Cache::FileStore.new("
+      injection += "\n        ENV['RAILS_TMP'] + '/cache/assets'"
+      injection += "\n      )"
+      injection += "\n    end if ENV['RAILS_TMP']"
 
-      inject_into_file 'config/environments/test.rb', after: '# Settings specified here will take precedence over those in config/application.rb.' do
-        injection
-      end
-      inject_into_file 'config/environments/development.rb', after: '# Settings specified here will take precedence over those in config/application.rb.' do
+      inject_into_file 'config/application.rb', after: '# -- all .rb files in that directory are automatically loaded.' do
         injection
       end
     end
