@@ -47,7 +47,7 @@ fcrepo_wrapper --config ~/.fcrepo_wrapper
 solr_wrapper --config ~/.solr_wrapper
 ```
 
-** Databases **
+**Databases**
 
 Edit `config/database.yml` to relocate the development and test databases.
 
