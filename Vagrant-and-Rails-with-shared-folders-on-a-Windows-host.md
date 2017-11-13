@@ -21,9 +21,11 @@ config.vm.network "private_network", type: "dhcp"
 Errno::EEXIST at / File exists @ dir_s_mkdir - tmp/cache/assets/sprockets/v3.0/Pd
 ```
 
+This isn't likely to be a problem for files YOU create, but it will inevitably happen anywhere where lots of files are automatically created with UUIDs. Examples include sprockets files in the rails tmp directory and fcrepo files.
+
 **Solution - set the RAILS_TMP directory to be outside of the shared folder**
 
-First set ENV['RAILS_TMP'] (eg. in .env or .rbenv-vars or directory - however you normally set environment variables):
+First set ENV['RAILS_TMP'] (eg. in .env or .rbenv-vars or directly with export - however you normally set environment variables):
 ```
 RAILS_TMP=/path/outside/shared/folder
 ```
@@ -40,7 +42,7 @@ via: https://stackoverflow.com/questions/35077463/change-temporary-directory-in-
 
 **Fcrepo wrapper and Solr wrapper**
 
-The same problem can arise with Fedora's storage. Remember you can configure the location to be outside of ./tmp with .fcrepo_wrapper and .solr_wrapper. I have a local config the home directory and run:
+The same problem can arise with Fedora's storage. Remember you can configure the location to be outside of ./tmp with .fcrepo_wrapper and .solr_wrapper and then run with the supplied configs, eg.:
 
 ```
 fcrepo_wrapper --config ~/.fcrepo_wrapper
@@ -49,56 +51,11 @@ solr_wrapper --config ~/.solr_wrapper
 
 **Databases**
 
+I have seen problems with the db on the nfs mount.
+
 Edit `config/database.yml` to relocate the development and test databases.
 
 ***Testing with engine cart***
 
-I added some methods into `spec/lib/generators/test_app_generator.rb` to setup the RAILS_TMP variable and folder. They checks `hostname` and only run on localhost.
-
-```
-def configure_tmp_directory
-    # Don't do this on travis
-    if `hostname`.include? 'localhost'
-
-      injection = "\n    # Relocate RAILS_TMP"
-      injection += "\n    config.assets.configure do |env|"
-      injection += "\n      env.cache = Sprockets::Cache::FileStore.new("
-      injection += "\n        ENV['RAILS_TMP'] + '/cache/assets'"
-      injection += "\n      )"
-      injection += "\n    end if ENV['RAILS_TMP']"
-
-      inject_into_file 'config/application.rb', after: '# -- all .rb files in that directory are automatically loaded.' do
-        injection
-      end
-    end
-  end
-
-  def configure_rails_tmp_env
-    # Don't do this on travis
-    if `hostname`.include? 'localhost'
-      run 'mkdir ~/tmp'
-      run 'touch .rbenv-vars'
-      run 'echo "RAILS_TMP=~/tmp" >> .rbenv-vars'
-      run 'rbenv vars'
-    end
-  end
-
-  def configure_log_path
-    # Don't do this on travis
-    if `hostname`.include? 'localhost'
-
-      run 'mkdir ~/log'
-
-      injection = "\n  # Relocate log to ~/log"
-      injection += "\n  config.log_path = '~/tmp'"
-
-      inject_into_file 'config/environments/test.rb', after: '# Settings specified here will take precedence over those in config/application.rb.' do
-        injection
-      end
-      inject_into_file 'config/environments/development.rb', after: '# Settings specified here will take precedence over those in config/application.rb.' do
-        injection
-      end
-    end
-  end
-```
+I added some methods into `spec/lib/generators/test_app_generator.rb` to setup the RAILS_TMP variable and folder. They only run on vagrant because they check that the USER env is vagrant.
 
