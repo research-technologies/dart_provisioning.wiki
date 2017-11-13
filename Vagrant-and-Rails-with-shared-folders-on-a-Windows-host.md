@@ -1,4 +1,4 @@
-The default (VirtualBox) shared folders in vagrant are slow. So trying to use shared folders for rails development in vagrant can be painful, think waiting minutes for a small test suite to run.
+The default (VirtualBox) shared folders in vagrant are slow. So trying to use shared folders for rails development in vagrant can be painful, like think waiting minutes for a small test suite to run.
 
 NFS is much faster.
 
